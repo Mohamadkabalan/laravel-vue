@@ -36,15 +36,19 @@ jobs:
       - name: Set Environment
         run: |
           set -e
+          cp .env.testing.example .env.testing
           sed -i "s|^\(DB_HOST=\s*\).*$|\1127.0.0.1|" .env.testing
           sed -i "s|^\(DB_PORT=\s*\).*$|\1${{ job.services.mysql.ports['3306'] }}|" .env.testing
-          printf "the complete .env.testing ...\n\n"
-          cat .env.testing
+          # the throwaway password of the mysql service container above
+          sed -i "s|^\(DB_PASSWORD=\s*\).*$|\1secret|" .env.testing
+          printf ".env.testing (secrets hidden):\n\n"
+          grep -vE '^(APP_KEY|[A-Z_]*(PASSWORD|SECRET))=' .env.testing
 
       - name: Composer Install
         run: |
           set -e
           composer install --no-cache
+          php artisan key:generate --env=testing --force
 
       - name: Migrate Database
         run: set -e && php artisan migrate --env=testing
